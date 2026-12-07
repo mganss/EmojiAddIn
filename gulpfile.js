@@ -79,7 +79,7 @@ gulp.task('prod', gulp.series('sass', 'copyfiles', async function () {
 gulp.task('dist', gulp.series('prod', async function () {
     var zip = (await import('gulp-zip')).default;
 
-    return gulp.src('thunderbird/emoji@ganss.org/**/*')
+    return gulp.src('thunderbird/emoji@ganss.org/**/*', { encoding: false })
         .pipe(zip('emoji.xpi'))
         .pipe(gulp.dest('.'));
 }));
