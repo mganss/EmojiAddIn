@@ -62,6 +62,13 @@ messenger.runtime.onMessage.addListener((request, sender) => {
         })();
     }
 });
+function overlaps(a, b) {
+    const rect = w => [w.left, w.top, w.width, w.height];
+    if (a.state === "maximized" || a.state === "fullscreen") return true;
+    if (![...rect(a), ...rect(b)].every(Number.isFinite)) return true;
+    return a.left < b.left + b.width && b.left < a.left + a.width &&
+        a.top < b.top + b.height && b.top < a.top + a.height;
+}
 let opening = Promise.resolve();
 // automatic: opened alongside a new draft rather than from the toolbar button.
 function openPicker(tab, automatic) {
@@ -102,9 +109,13 @@ function openPicker(tab, automatic) {
         // The user may have closed the draft while the picker was opening.
         try { await messenger.compose.getComposeDetails(tab.id); }
         catch (_) { pickers.delete(tab.id); await messenger.windows.remove(picker.id); return; }
-        // Let the user start typing in the new draft right away.
+        // Let the user start typing in the new draft right away, unless the
+        // draft would then cover the picker (popups are not kept on top).
         if (automatic && Number.isInteger(tab.windowId)) {
-            await messenger.windows.update(tab.windowId, { focused: true }).catch(console.error);
+            try {
+                const compose = await messenger.windows.get(tab.windowId);
+                if (!overlaps(compose, picker)) await messenger.windows.update(tab.windowId, { focused: true });
+            } catch (error) { console.error(error); }
         }
     });
     opening.catch(console.error);
