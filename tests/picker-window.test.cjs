@@ -11,7 +11,7 @@ const messenger = {
     composeAction: { setPopup: async value => popups.push(value.popup), onClicked: event() },
     runtime: { getURL: path => 'moz-extension://test/' + path, onMessage: event() },
     storage: { local: { get: async () => ({ ...settings }) }, onChanged: event() },
-    tabs: { query: async () => [], executeScript: async () => {}, sendMessage: async () => ({ focus: true }), onRemoved: event() },
+    tabs: { query: async () => [], executeScript: async () => {}, sendMessage: async () => ({ focus: true }), onRemoved: event(), onCreated: event() },
     windows: {
         get: async () => ({ focused: composeFocused }),
         create: async data => { created.push(data); return { id: nextId++ }; },
@@ -55,13 +55,31 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
     messenger.composeAction.onClicked.listener({ id: 2 });
     await flush();
     assert.equal(created.length, 3, 'Closed picker must be recreated');
+    // Auto-open is off by default.
+    messenger.tabs.onCreated.listener({ id: 5, windowId: 50, type: 'messageCompose' });
+    await flush();
+    assert.equal(created.length, 3, 'New drafts must not open a picker unless enabled');
+    settings.autoOpen = true;
+    messenger.tabs.onCreated.listener({ id: 6, windowId: 60, type: 'mail' });
+    await flush();
+    assert.equal(created.length, 3, 'Non-compose tabs must be ignored');
+    focused.length = 0;
+    messenger.tabs.onCreated.listener({ id: 5, windowId: 50, type: 'messageCompose' });
+    await flush();
+    assert.equal(created.length, 4);
+    assert.match(created[3].url, /composeTab=5$/);
+    assert.deepEqual(focused, [50], 'Focus must return to the new draft');
+    messenger.tabs.onCreated.listener({ id: 5, windowId: 50, type: 'messageCompose' });
+    await flush();
+    assert.equal(created.length, 4, 'Auto-open must not duplicate an existing picker');
+    assert.deepEqual(focused, [50]);
     settings.displayMode = 'popup';
     messenger.storage.onChanged.listener({ displayMode: { newValue: 'popup' } }, 'local');
     await flush();
     assert.equal(popups.at(-1), 'chrome/content/emoji.html');
-    assert.deepEqual(removed, [100, 102]);
+    assert.deepEqual(removed, [100, 102, 103]);
     const manifest = JSON.parse(fs.readFileSync('thunderbird/emoji@ganss.org/manifest.json'));
     assert.equal(manifest.experiment_apis, undefined);
     assert.deepEqual(manifest.permissions, ['storage', 'compose']);
-    console.log('Picker reuse, draft binding, cleanup, mode switching, and permissions passed.');
+    console.log('Picker reuse, draft binding, cleanup, auto-open, mode switching, and permissions passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

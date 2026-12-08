@@ -9,6 +9,8 @@
     "options.displayMode": { "message": "Emoji-Auswahl" },
     "options.popup": { "message": "Dropdown in der Symbolleiste" },
     "options.window": { "message": "Separates Fenster" },
+    "options.autoOpen": { "message": "Beim Verfassen automatisch öffnen" },
+    "options.autoOpenHelp": { "message": "Zeigt das Auswahlfenster an, sobald Sie eine neue Nachricht, Antwort oder Weiterleitung beginnen." },
     "options.insertCharDesc": {
         "message": "Emojis standardmäßig als Zeichen einfügen"
     }

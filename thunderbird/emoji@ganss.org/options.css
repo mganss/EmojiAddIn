@@ -31,6 +31,8 @@ strong { display: block; font-weight: 600; }
 .description { display: block; font-size: 13px; color: var(--muted); margin-top: 5px; }
 .insertion { border-top: 1px solid var(--border); padding-top: 22px; }
 .checkbox-row { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; border-radius: 5px; }
+.auto-open { margin-top: 16px; }
+.checkbox-row.disabled { cursor: default; opacity: 0.55; }
 footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
 @media (max-width: 480px) {
     main { padding: 20px 16px; }

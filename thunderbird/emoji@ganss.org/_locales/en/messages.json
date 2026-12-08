@@ -9,6 +9,8 @@
     "options.displayMode": { "message": "Emoji picker" },
     "options.popup": { "message": "Toolbar dropdown" },
     "options.window": { "message": "Separate window" },
+    "options.autoOpen": { "message": "Open automatically when composing" },
+    "options.autoOpenHelp": { "message": "Show the picker window whenever you start a new message, reply, or forward." },
     "options.insertCharDesc": {
         "message": "Insert emoji as characters by default"
     }

@@ -63,13 +63,16 @@ messenger.runtime.onMessage.addListener((request, sender) => {
     }
 });
 let opening = Promise.resolve();
-messenger.composeAction.onClicked.addListener(tab => {
+// automatic: opened alongside a new draft rather than from the toolbar button.
+function openPicker(tab, automatic) {
     opening = opening.catch(console.error).then(async () => {
         await modeUpdate;
-        const settings = await messenger.storage.local.get(["displayMode", "pickerBounds"]);
+        const settings = await messenger.storage.local.get(["displayMode", "pickerBounds", "autoOpen"]);
         if (settings.displayMode !== "window") return;
+        if (automatic && settings.autoOpen !== true) return;
         const existing = pickers.get(tab.id);
         if (existing !== undefined) {
+            if (automatic) return;
             try { await messenger.windows.update(existing, { focused: true }); return; }
             catch (_) { pickers.delete(tab.id); }
         }
@@ -98,9 +101,18 @@ messenger.composeAction.onClicked.addListener(tab => {
         pickers.set(tab.id, picker.id);
         // The user may have closed the draft while the picker was opening.
         try { await messenger.compose.getComposeDetails(tab.id); }
-        catch (_) { pickers.delete(tab.id); await messenger.windows.remove(picker.id); }
+        catch (_) { pickers.delete(tab.id); await messenger.windows.remove(picker.id); return; }
+        // Let the user start typing in the new draft right away.
+        if (automatic && Number.isInteger(tab.windowId)) {
+            await messenger.windows.update(tab.windowId, { focused: true }).catch(console.error);
+        }
     });
     opening.catch(console.error);
+    return opening;
+}
+messenger.composeAction.onClicked.addListener(tab => { openPicker(tab, false); });
+messenger.tabs.onCreated.addListener(tab => {
+    if (tab.type === "messageCompose") openPicker(tab, true);
 });
 messenger.windows.onRemoved.addListener(windowId => {
     for (const [tabId, pickerId] of pickers) {
